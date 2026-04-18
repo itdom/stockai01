@@ -1,0 +1,85 @@
+{% if market_regime %}
+<section class="panel market-regime-panel">
+  <div class="panel-head">
+    <h3>当前大环境是否适合交易</h3>
+    <p>{{ market_regime.summary }}</p>
+  </div>
+  <div class="regime-grid">
+    <div class="regime-card regime-{{ 'on' if market_regime.can_trade else 'off' }}">
+      <span>环境状态</span>
+      <strong>{{ market_regime.status }}</strong>
+    </div>
+    <div class="regime-card">
+      <span>环境分</span>
+      <strong>{{ "%.2f"|format(market_regime.score) }}</strong>
+    </div>
+    <div class="regime-card">
+      <span>建议仓位</span>
+      <strong>{{ market_regime.position }}</strong>
+    </div>
+    <div class="regime-card">
+      <span>交易日</span>
+      <strong>{{ market_regime.trade_date or "-" }}</strong>
+    </div>
+  </div>
+  {% if market_regime.bullish_candidates %}
+  <div class="regime-candidate">
+    <div class="candidate-head">
+      <span>今日看涨候选 Top 5</span>
+      <strong>按大环境、买点状态、强势样本和升温题材综合排序</strong>
+    </div>
+    <div class="candidate-list">
+      {% for candidate in market_regime.bullish_candidates[:5] %}
+      <div class="candidate-row">
+        <div class="candidate-rank">{{ loop.index }}</div>
+        <div>
+          <strong>
+            <a href="{{ url_for('stock_detail', stock_code=candidate.stock_code) }}">{{ candidate.stock_name }}</a>
+          </strong>
+          <p class="mono">{{ candidate.stock_code }} / {{ candidate.sector }} / 候选分 {{ "%.2f"|format(candidate.score) }}</p>
+          <p>{{ candidate.reason }}</p>
+        </div>
+        <div class="candidate-state">
+          <span class="entry-tag {{ candidate.entry_class }}">{{ candidate.entry_state }}</span>
+          <small>风险：{{ candidate.risk_label }}</small>
+          <small>题材：{{ candidate.topics }}</small>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="regime-metrics">
+    <span>近5日等权 {{ "%.2f"|format(market_regime.metrics.ret5) }}%</span>
+    <span>近20日等权 {{ "%.2f"|format(market_regime.metrics.ret20) }}%</span>
+    <span>上涨家数 {{ "%.1f"|format(market_regime.metrics.up_ratio) }}%</span>
+    <span>20日线上 {{ "%.1f"|format(market_regime.metrics.above_ma20_ratio) }}%</span>
+    <span>量能 {{ "%.2f"|format(market_regime.metrics.volume_ratio) }}x</span>
+    <span>强势均分 {{ "%.4f"|format(market_regime.metrics.top_avg_score) }}</span>
+    <span>强势板块数 {{ market_regime.metrics.sector_count }}</span>
+    <span>过热惩罚 {{ "%.1f"|format(market_regime.metrics.overheat_penalty) }}</span>
+  </div>
+  <div class="regime-notes">
+    <div>
+      <strong>支撑因素</strong>
+      {% if market_regime.supporting %}
+        {% for item in market_regime.supporting %}
+        <p>{{ item }}</p>
+        {% endfor %}
+      {% else %}
+        <p>暂无明显支撑项。</p>
+      {% endif %}
+    </div>
+    <div>
+      <strong>风险提示</strong>
+      {% if market_regime.warnings %}
+        {% for item in market_regime.warnings %}
+        <p>{{ item }}</p>
+        {% endfor %}
+      {% else %}
+        <p>暂无明显风险项。</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}

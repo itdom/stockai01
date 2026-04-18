@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}错误{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>页面加载失败</h3>
+    <p>读取 SQLite 或运行摘要时出现错误。</p>
+  </div>
+  <p class="error-text">{{ message }}</p>
+</section>
+{% endblock %}

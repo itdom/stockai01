@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}A股强势候选概率榜{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <div>
+          <p class="eyebrow">A-SHARE STOCK RANKER</p>
+          <h1><a href="{{ url_for('index') }}">A股强势候选概率榜</a></h1>
+          <p class="subtitle">复用现有 SQLite 与 pipeline 产物的本地可视化界面。</p>
+        </div>
+        <div class="site-tools">
+          <nav class="site-nav">
+            {% for item in nav_links %}
+            <a href="{{ url_for(item.endpoint) }}">{{ item.label }}</a>
+            {% endfor %}
+          </nav>
+          <form class="header-action" method="post" action="{{ url_for('run_today_pipeline') }}">
+            <button type="submit">采集今天的数据并重新计算</button>
+          </form>
+          <form class="header-action" method="post" action="{{ url_for('run_early_heating') }}">
+            <button type="submit">刷新 X 早期升温数据</button>
+          </form>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section class="flash-stack">
+        {% for category, message in messages %}
+        <div class="flash-message {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% endwith %}
+
+      {% if startup_refresh_status %}
+      <section class="startup-check">
+        <div>
+          <span>启动自检</span>
+          <strong>{{ startup_refresh_status.checked_at or "-" }}</strong>
+        </div>
+        <div class="startup-check-item {{ 'ok' if startup_refresh_status.market.is_latest else 'warn' }}">
+          <span>A股交易日</span>
+          <strong>{{ startup_refresh_status.market.current_trade_date or "-" }}</strong>
+          <p>应为 {{ startup_refresh_status.market.expected_trade_date or "-" }}{% if startup_refresh_status.market.refreshed %}，已自动刷新{% endif %}</p>
+          {% if startup_refresh_status.market.message %}<p>{{ startup_refresh_status.market.message }}</p>{% endif %}
+        </div>
+        <div class="startup-check-item {{ 'ok' if startup_refresh_status.x.is_latest else 'warn' }}">
+          <span>X 数据日期</span>
+          <strong>{{ startup_refresh_status.x.current_generated_date or "-" }}</strong>
+          <p>应为 {{ startup_refresh_status.x.expected_generated_date or "-" }}{% if startup_refresh_status.x.refreshed %}，已自动刷新{% endif %}</p>
+          {% if startup_refresh_status.x.message %}<p>{{ startup_refresh_status.x.message }}</p>{% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+    <div class="loading-overlay" data-loading-overlay>
+      <div class="loading-card">
+        <p class="eyebrow">TASK RUNNING</p>
+        <strong data-loading-label>任务执行中，请稍候...</strong>
+        <div class="progress-track"><span></span></div>
+        <p>长任务可能需要 1-3 分钟，完成后页面会自动跳转。</p>
+      </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/loading.js') }}"></script>
+  </body>
+</html>

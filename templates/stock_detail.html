@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ detail.latest.stock_name }} 详情{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">STOCK DETAIL</p>
+    <h2>{{ detail.latest.stock_name }} <span class="mono">{{ detail.latest.stock_code }}</span></h2>
+    <p>所属板块：{{ detail.latest.sector }}，最近一次上榜状态：<span class="status-tag {{ detail.latest.status|lower }}">{{ detail.latest.status }}</span></p>
+  </div>
+  <div class="hero-meta">
+    <div class="metric-card accent">
+      <span>最新得分</span>
+      <strong>{{ "%.6f"|format(detail.latest.score) }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>最新排名</span>
+      <strong>{{ detail.latest.rank if detail.latest.rank is not none else "-" }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>连续上榜</span>
+      <strong>{{ detail.latest.in_days }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>资金流入天数</span>
+      <strong>{{ detail.latest.capital_days }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="panel-grid detail-grid">
+  <article class="panel">
+    <div class="panel-head">
+      <h3>得分与排名变化</h3>
+      <p>展示最近 20 个出现记录的 score / rank 走势。</p>
+    </div>
+    <div
+      class="line-chart chart-box"
+      data-labels='{{ score_chart.labels | tojson }}'
+      data-values='{{ score_chart.series | tojson }}'
+      data-color="#d7a74a"
+    ></div>
+    <div
+      class="line-chart chart-box compact"
+      data-labels='{{ rank_chart.labels | tojson }}'
+      data-values='{{ rank_chart.series | tojson }}'
+      data-color="#3f88c5"
+      data-invert="1"
+    ></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <h3>核心指标</h3>
+      <p>读取 ADS / DWS / DWD 现有落库结果。</p>
+    </div>
+    <dl class="stats-grid">
+      <div><dt>capital_score</dt><dd>{{ "%.6f"|format(detail.latest.capital_score) }}</dd></div>
+      <div><dt>sector_score</dt><dd>{{ "%.6f"|format(detail.latest.sector_score) }}</dd></div>
+      <div><dt>fundamental_score</dt><dd>{{ "%.6f"|format(detail.latest.fundamental_score) }}</dd></div>
+      <div><dt>technical_score</dt><dd>{{ "%.6f"|format(detail.latest.technical_score) }}</dd></div>
+      <div><dt>close</dt><dd>{{ "%.4f"|format(detail.latest.close) }}</dd></div>
+      <div><dt>turnover_rate</dt><dd>{{ "%.4f"|format(detail.latest.turnover_rate) }}</dd></div>
+      <div><dt>net_inflow_5d</dt><dd>{{ "%.2f"|format(detail.latest.net_inflow_5d) }}</dd></div>
+      <div><dt>profit_yoy</dt><dd>{{ "%.4f"|format(detail.latest.profit_yoy) }}</dd></div>
+      <div><dt>ma20</dt><dd>{{ "%.4f"|format(detail.latest.ma20) }}</dd></div>
+      <div><dt>prev20_high</dt><dd>{{ "%.4f"|format(detail.latest.prev20_high) }}</dd></div>
+      <div><dt>above_ma20</dt><dd>{{ detail.latest.above_ma20 }}</dd></div>
+      <div><dt>breakout_prev_high</dt><dd>{{ detail.latest.breakout_prev_high }}</dd></div>
+    </dl>
+  </article>
+</section>
+
+<section class="panel-grid">
+  <article class="panel">
+    <div class="panel-head">
+      <h3>历史上榜记录</h3>
+      <p>最近 20 条 `daily_rank` 记录。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Rank</th>
+            <th>Score</th>
+            <th>Rank Δ</th>
+            <th>In Days</th>
+            <th>Capital Days</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in detail.history %}
+          <tr>
+            <td class="mono">{{ row.dt }}</td>
+            <td class="mono">{{ row.rank if row.rank is not none else "-" }}</td>
+            <td class="mono">{{ "%.6f"|format(row.score) }}</td>
+            <td class="mono">{{ row.rank_change|rank_change_label }}</td>
+            <td class="mono">{{ row.in_days }}</td>
+            <td class="mono">{{ row.capital_days }}</td>
+            <td><span class="status-tag {{ row.status|lower }}">{{ row.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <h3>最近价格</h3>
+      <p>从 `dwd_stock_price` 读取最近 20 日 close。</p>
+    </div>
+    <div
+      class="line-chart chart-box"
+      data-labels='{{ price_chart.labels | tojson }}'
+      data-values='{{ price_chart.series | tojson }}'
+      data-color="#84a98c"
+    ></div>
+  </article>
+</section>
+{% endblock %}

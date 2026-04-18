@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+{% block title %}趋势研判{% endblock %}
+{% block content %}
+{% set board = trend_dashboard %}
+{% set x = x_summary or {} %}
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">TREND RESEARCH</p>
+    <h2>趋势研判</h2>
+    <p>每天保存 Top5 推荐结果，自动对比上一期变化，并从 7/14/30 天维度判断热门股是新晋、升温、强势、过热还是衰退。</p>
+  </div>
+  <div class="hero-meta">
+    <div class="metric-card accent">
+      <span>当前交易日</span>
+      <strong>{{ board.trade_date or "-" }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>今日 Top5</span>
+      <strong>{{ board.today_rows|length }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>新上榜</span>
+      <strong>{{ board.change_summary.new_count or 0 }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>切换率</span>
+      <strong>{{ "%.1f"|format(board.change_summary.switch_rate or 0) }}%</strong>
+    </div>
+    <div class="metric-card">
+      <span>X搜索关键词</span>
+      <strong>{{ x.query_count or 0 }} 条</strong>
+    </div>
+    <div class="metric-card">
+      <span>X命中文章</span>
+      <strong>{{ x.post_count or 0 }} 篇</strong>
+    </div>
+    <div class="metric-card">
+      <span>X去重作者</span>
+      <strong>{{ x.unique_author_count or 0 }} 人</strong>
+    </div>
+    <div class="metric-card">
+      <span>高影响力作者</span>
+      <strong>{{ x.high_influence_author_count or 0 }} 人</strong>
+    </div>
+  </div>
+</section>
+
+<section class="panel x-quality-panel">
+  <div class="x-quality-grid">
+    <div>
+      <span>认证作者</span>
+      <strong>{{ x.verified_author_count or 0 }} 人</strong>
+    </div>
+    <div>
+      <span>总浏览</span>
+      <strong>{{ "{:,}".format(x.total_view_count or 0) }}</strong>
+    </div>
+    <div>
+      <span>点赞</span>
+      <strong>{{ "{:,}".format(x.total_like_count or 0) }}</strong>
+    </div>
+    <div>
+      <span>转发/引用</span>
+      <strong>{{ "{:,}".format(x.total_repost_count or 0) }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="panel trend-panel">
+  <div class="panel-head">
+    <div>
+      <h3>今日 Top5 总览</h3>
+      <p>这里不改变原有选股逻辑，只把每天产出的 5 只推荐股沉淀为历史记录。</p>
+    </div>
+  </div>
+  <div class="top5-grid">
+    {% for row in board.today_rows %}
+    <article class="top5-card">
+      <div class="top5-rank">{{ row.rank }}</div>
+      <div>
+        <strong>
+          {% if row.stock_code %}
+          <a href="{{ url_for('stock_detail', stock_code=row.stock_code) }}">{{ row.stock_name }}</a>
+          {% else %}
+          {{ row.stock_name }}
+          {% endif %}
+        </strong>
+        <p class="mono">{{ row.stock_code }} / {{ row.sector }}</p>
+      </div>
+      <dl>
+        <div><dt>综合分</dt><dd>{{ "%.2f"|format(row.score) }}</dd></div>
+        <div><dt>X热度</dt><dd>{{ "%.2f"|format(row.x_heat_score) }}</dd></div>
+        <div><dt>情绪</dt><dd>{{ "%.2f"|format(row.sentiment_score) }}</dd></div>
+      </dl>
+    </article>
+    {% else %}
+    <p>暂无 Top5 推荐记录。</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <div>
+      <h3>今日 Top5 延续性研判</h3>
+      <p>目标是过滤一日游：只有同一来源的真实 Top5 连续沉淀后，才按连续上榜、排名、评分和 X 热度给延续分。</p>
+    </div>
+  </div>
+  <div class="signal-summary-grid">
+    <article class="signal-card pool">
+      <span>连续关注池</span>
+      <strong>{{ board.signal_summary.pool_count or 0 }}</strong>
+      <p>可等待盘中买点</p>
+    </article>
+    <article class="signal-card confirm">
+      <span>延续确认/复核</span>
+      <strong>{{ board.signal_summary.confirm_count or 0 }}</strong>
+      <p>次日优先复核</p>
+    </article>
+    <article class="signal-card observe">
+      <span>新上榜观察</span>
+      <strong>{{ board.signal_summary.observe_count or 0 }}</strong>
+      <p>等第二次上榜</p>
+    </article>
+    <article class="signal-card avoid">
+      <span>不追/风险</span>
+      <strong>{{ (board.signal_summary.avoid_count or 0) + (board.signal_summary.one_day_risk_count or 0) }}</strong>
+      <p>防一日游和衰退</p>
+    </article>
+  </div>
+  {% if board.continuation_pool_rows %}
+  <div class="continuation-strip">
+    <span>当前可放入连续关注池：</span>
+    {% for row in board.continuation_pool_rows %}
+    <strong>{{ row.stock_name }} <small>{{ row.continuity_score }}</small></strong>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="continuation-strip muted-strip">
+    <span>当前没有足够强的连续关注池标的；新上榜票先等第二次确认。</span>
+  </div>
+  {% endif %}
+  <div class="table-wrap">
+    <table class="decision-table">
+      <thead>
+        <tr>
+          <th>股票</th>
+          <th>延续结论</th>
+          <th>层级</th>
+          <th>动作</th>
+          <th>延续分</th>
+          <th>7天上榜</th>
+          <th>14天</th>
+          <th>30天</th>
+          <th>连续</th>
+          <th>排名线</th>
+          <th>评分线</th>
+          <th>X线</th>
+          <th>较昨排名</th>
+          <th>较昨分数</th>
+          <th>较昨X</th>
+          <th>判断依据</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in board.today_decision_rows %}
+        <tr>
+          <td>
+            <strong>{{ row.stock_name }}</strong>
+            <div class="mono">{{ row.stock_code }} / {{ row.sector }}</div>
+          </td>
+          <td><span class="trend-tag {{ row.decision_class }}">{{ row.decision }}</span></td>
+          <td><span class="bucket-tag {{ row.signal_bucket }}">{{ row.signal_bucket_label }}</span></td>
+          <td>{{ row.action }}</td>
+          <td class="mono hot-number">{{ "%.2f"|format(row.continuity_score) }}</td>
+          <td class="mono">{{ row.selected_7 }}/7</td>
+          <td class="mono">{{ row.selected_14 }}/14</td>
+          <td class="mono">{{ row.selected_30 }}/30</td>
+          <td class="mono">{{ row.consecutive_days }}天</td>
+          <td class="mono decision-line">{{ row.rank_line }}</td>
+          <td class="mono decision-line">{{ row.score_line }}</td>
+          <td class="mono decision-line">{{ row.x_line }}</td>
+          <td class="mono">{{ "%+d"|format(row.rank_delta) if row.rank_delta is not none else "NEW" }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.score_delta) if row.score_delta is not none else "-" }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.x_delta) if row.x_delta is not none else "-" }}</td>
+          <td class="explain-cell">{{ row.reason }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="16">暂无今日 Top5 判断数据。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if board.one_day_risk_rows %}
+  <div class="table-wrap one-day-risk-wrap">
+    <table class="risk-table">
+      <thead>
+        <tr>
+          <th>掉榜股票</th>
+          <th>风险判断</th>
+          <th>上一期排名</th>
+          <th>上一期分数</th>
+          <th>7天入选</th>
+          <th>动作</th>
+          <th>依据</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in board.one_day_risk_rows %}
+        <tr>
+          <td>
+            <strong>{{ row.stock_name }}</strong>
+            <div class="mono">{{ row.stock_code }} / {{ row.sector }}</div>
+          </td>
+          <td><span class="trend-tag {{ row.risk_class }}">{{ row.risk }}</span></td>
+          <td class="mono">{{ row.previous_rank }}</td>
+          <td class="mono">{{ "%.2f"|format(row.previous_score) }}</td>
+          <td class="mono">{{ row.selected_7 }}/7</td>
+          <td>{{ row.action }}</td>
+          <td class="explain-cell">{{ row.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <div>
+      <h3>今日 vs 昨日变化摘要</h3>
+      <p>上一期：{{ board.previous_trade_date or "-" }}；连续上榜 {{ board.change_summary.kept_count or 0 }} 只，掉榜 {{ board.change_summary.dropped_count or 0 }} 只，连续股平均评分变化 {{ "%+.2f"|format(board.change_summary.avg_score_delta or 0) }}。</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="trend-table">
+      <thead>
+        <tr>
+          <th>股票</th>
+          <th>状态</th>
+          <th>今日排名</th>
+          <th>昨日排名</th>
+          <th>排名变化</th>
+          <th>今日分</th>
+          <th>评分变化</th>
+          <th>X变化</th>
+          <th>情绪变化</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in board.change_rows %}
+        <tr>
+          <td>
+            <strong>{{ row.stock_name }}</strong>
+            <div class="mono">{{ row.stock_code }} / {{ row.sector }}</div>
+          </td>
+          <td><span class="status-tag {{ row.status_class }}">{{ row.status }}</span></td>
+          <td class="mono">{{ row.rank or "-" }}</td>
+          <td class="mono">{{ row.previous_rank or "-" }}</td>
+          <td>{{ row.rank_change_label }}</td>
+          <td class="mono hot-number">{{ "%.2f"|format(row.score) if row.score is not none else "-" }}</td>
+          <td class="mono {{ 'rank-up' if row.score_delta and row.score_delta > 0 else 'rank-down' if row.score_delta and row.score_delta < 0 else '' }}">{{ "%+.2f"|format(row.score_delta) if row.score_delta is not none else "-" }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.x_delta) if row.x_delta is not none else "-" }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.sentiment_delta) if row.sentiment_delta is not none else "-" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9">暂无可对比记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel-grid">
+  <section class="panel trend-panel">
+    <div class="panel-head">
+      <div>
+        <h3>单只股票趋势图</h3>
+        <p>{% if board.selected_stock %}{{ board.selected_stock.stock_name }} 最近 30 天入选后的评分、X 热度和情绪变化。{% else %}暂无可绘制股票。{% endif %}</p>
+      </div>
+    </div>
+    <div class="trend-chart-grid">
+      <div>
+        <strong>综合评分</strong>
+        <div class="line-chart compact" data-labels='{{ board.stock_chart.labels|tojson }}' data-values='{{ board.stock_chart.score|tojson }}' data-color="#2e8b57"></div>
+      </div>
+      <div>
+        <strong>X 热度</strong>
+        <div class="line-chart compact" data-labels='{{ board.stock_chart.labels|tojson }}' data-values='{{ board.stock_chart.x_heat|tojson }}' data-color="#3f88c5"></div>
+      </div>
+      <div>
+        <strong>情绪趋势</strong>
+        <div class="line-chart compact" data-labels='{{ board.stock_chart.labels|tojson }}' data-values='{{ board.stock_chart.sentiment|tojson }}' data-color="#d7a74a"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel trend-panel">
+    <div class="panel-head">
+      <div>
+        <h3>稳定性 / 切换率</h3>
+        <p>稳定性越高，说明 Top5 延续性越强；切换率越高，说明热点轮动更快。</p>
+      </div>
+    </div>
+    <div class="stability-grid">
+      {% for row in board.stability %}
+      <article class="stability-card">
+        <span>{{ row.window }}</span>
+        <strong>{{ "%.1f"|format(row.switch_rate) }}%</strong>
+        <p>切换率</p>
+        <small>稳定性 {{ "%.1f"|format(row.stable_rate) }}% / 平均重合 {{ "%.2f"|format(row.avg_overlap) }} 只 / 涉及 {{ row.unique_stock_count }} 只</small>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+</section>
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <div>
+      <h3>个股历史趋势研判</h3>
+      <p>标签由入选次数、连续天数、排名、综合评分、X 热度和情绪变化共同判断。</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="trend-table">
+      <thead>
+        <tr>
+          <th>股票</th>
+          <th>标签</th>
+          <th>最新排名</th>
+          <th>连续上榜</th>
+          <th>7天入选</th>
+          <th>14天入选</th>
+          <th>30天入选</th>
+          <th>14天均排</th>
+          <th>评分趋势</th>
+          <th>X趋势</th>
+          <th>情绪趋势</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in board.stock_trends %}
+        <tr>
+          <td>
+            <strong>{{ row.stock_name }}</strong>
+            <div class="mono">{{ row.stock_code }} / {{ row.sector }}</div>
+          </td>
+          <td><span class="trend-tag {{ row.tag_class }}">{{ row.tag }}</span></td>
+          <td class="mono">{{ row.latest_rank or "-" }}</td>
+          <td class="mono">{{ row.consecutive_days }}</td>
+          <td class="mono">{{ row.selected_7 }}</td>
+          <td class="mono">{{ row.selected_14 }}</td>
+          <td class="mono">{{ row.selected_30 }}</td>
+          <td class="mono">{{ "%.2f"|format(row.avg_rank_14) if row.avg_rank_14 is not none else "-" }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.score_trend_7) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.x_trend_7) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.sentiment_trend_7) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11">暂无趋势研判数据。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <div>
+      <h3>历史榜单明细</h3>
+      <p>最近 120 条 Top5 历史记录，mock 与真实推荐共用同一张 SQLite 表；真正的判断先看上面的今日 Top5 判断线。</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="trend-table">
+      <thead>
+        <tr>
+          <th>日期</th>
+          <th>排名</th>
+          <th>股票</th>
+          <th>板块</th>
+          <th>综合分</th>
+          <th>X热度</th>
+          <th>情绪</th>
+          <th>来源</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in board.history_rows %}
+        <tr>
+          <td class="mono">{{ row.trade_date }}</td>
+          <td class="mono">{{ row.rank }}</td>
+          <td>
+            <strong>{{ row.stock_name }}</strong>
+            <div class="mono">{{ row.stock_code }}</div>
+          </td>
+          <td>{{ row.sector }}</td>
+          <td class="mono">{{ "%.2f"|format(row.score) }}</td>
+          <td class="mono">{{ "%.2f"|format(row.x_heat_score) }}</td>
+          <td class="mono">{{ "%.2f"|format(row.sentiment_score) }}</td>
+          <td>{{ "真实推荐" if row.source == "actual" else "mock" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">暂无历史榜单。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

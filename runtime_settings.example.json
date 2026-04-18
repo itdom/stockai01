@@ -1,0 +1,6 @@
+{
+  "env": {
+    "TUSHARE_TOKEN": "put-your-tushare-token-here",
+    "TWITTERAPI_KEY": "put-your-twitterapi-io-key-here"
+  }
+}

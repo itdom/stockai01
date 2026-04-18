@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Early Heating Detector{% endblock %}
+{% block content %}
+{% set x = x_summary or {} %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">EARLY HEATING DETECTOR</p>
+    <h2>早期升温板块发现系统</h2>
+    <p>只看一件事：这个题材是不是正在从“少数人提”变成“更多人讨论”，并且 A 股强势股有没有跟上。X 数据只代表注意力变化，不等同真实资金流入。</p>
+  </div>
+  <div class="hero-meta">
+    <div class="metric-card accent">
+      <span>生成时间</span>
+      <strong>{{ payload.generated_at or "-" }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>覆盖板块</span>
+      <strong>{{ payload.all_sectors|length if payload.all_sectors else 0 }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>统计窗口</span>
+      <strong>{{ payload.method.long_days if payload.method else "-" }} 天</strong>
+    </div>
+    <div class="metric-card">
+      <span>当前窗口</span>
+      <strong>{{ payload.method.current_days if payload.method else "-" }} 天</strong>
+    </div>
+    <div class="metric-card">
+      <span>X搜索关键词</span>
+      <strong>{{ x.query_count or 0 }} 条</strong>
+    </div>
+    <div class="metric-card">
+      <span>X命中文章</span>
+      <strong>{{ x.post_count or 0 }} 篇</strong>
+    </div>
+    <div class="metric-card">
+      <span>X去重作者</span>
+      <strong>{{ x.unique_author_count or 0 }} 人</strong>
+    </div>
+    <div class="metric-card">
+      <span>高影响力作者</span>
+      <strong>{{ x.high_influence_author_count or 0 }} 人</strong>
+    </div>
+  </div>
+</section>
+
+<section class="panel x-quality-panel">
+  <div class="x-quality-grid">
+    <div>
+      <span>认证作者</span>
+      <strong>{{ x.verified_author_count or 0 }} 人</strong>
+    </div>
+    <div>
+      <span>总浏览</span>
+      <strong>{{ "{:,}".format(x.total_view_count or 0) }}</strong>
+    </div>
+    <div>
+      <span>点赞</span>
+      <strong>{{ "{:,}".format(x.total_like_count or 0) }}</strong>
+    </div>
+    <div>
+      <span>转发/引用</span>
+      <strong>{{ "{:,}".format(x.total_repost_count or 0) }}</strong>
+    </div>
+  </div>
+</section>
+
+{% if not payload.all_sectors %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>暂无缓存结果</h3>
+    <p>运行 <span class="mono">python run_early_heating.py</span> 或点击“刷新 X 早期升温数据”生成 output/early_heating.json。</p>
+  </div>
+</section>
+{% endif %}
+
+{% include "_market_regime.html" %}
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <h3>最值得关注：历史趋势增强 Top 10</h3>
+    <p>优先看“今天比前几次更值得看”的板块：分数、排名、动作、X热度或资金确认在变强，会排在前面；过热和单股未扩散会降权。历史快照数：{{ payload.history_snapshot_count or 0 }}，当前交易日：{{ payload.history_trade_date or "-" }}。</p>
+  </div>
+  <div class="table-wrap">
+    <table class="early-table">
+      <thead>
+        <tr>
+          <th>板块</th>
+          <th>动作</th>
+          <th>趋势关注分</th>
+          <th>当前综合分</th>
+          <th>较上次</th>
+          <th>较均值</th>
+          <th>X热度变化</th>
+          <th>资金变化</th>
+          <th>历史出现</th>
+          <th>判断依据</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in payload.focus_recommendations %}
+        <tr>
+          <td><strong>{{ row.sector }}</strong></td>
+          <td><span class="action-tag">{{ row.action }}</span></td>
+          <td class="mono hot-number">{{ "%.2f"|format(row.focus_score) }}</td>
+          <td class="mono">{{ "%.2f"|format(row.combined_score) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.trend_delta) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.delta_vs_avg) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.x_delta) }}</td>
+          <td class="mono">{{ "%+.2f"|format(row.market_delta) }}</td>
+          <td class="mono">{{ row.history_seen }}{% if row.is_new_focus %} / NEW{% endif %}</td>
+          <td class="explain-cell">{{ row.trend_reason|friendly_text }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10">暂无趋势数据。刷新或采集后会自动沉淀历史快照。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel early-panel">
+  <div class="panel-head">
+    <h3>板块推荐列表：X 讨论迁移 + A股资金强度</h3>
+    <p>把 X 讨论热度和 A 股强势股合在一起看：有讨论、有扩散、有强股确认才更靠前；只有行业相近只算弱证据。</p>
+  </div>
+  <div class="table-wrap">
+    <table class="early-table">
+      <thead>
+        <tr>
+          <th>板块</th>
+          <th>动作</th>
+          <th>阶段</th>
+          <th>综合分</th>
+          <th>X热度</th>
+          <th>资金确认</th>
+          <th>强势样本</th>
+          <th>映射行业</th>
+          <th>代表强股</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in payload.combined_recommendations[:15] %}
+        <tr>
+          <td><strong>{{ row.sector }}</strong></td>
+          <td><span class="action-tag">{{ row.action }}</span></td>
+          <td><span class="state-tag {{ row.state|lower }}">{{ row.state|state_label }}</span></td>
+          <td class="mono">{{ "%.2f"|format(row.combined_score) }}</td>
+          <td class="mono">{{ "%.2f"|format(row.early_heating_score) }}</td>
+          <td class="mono">{{ "%.2f"|format(row.market_score) }}</td>
+          <td class="mono">{{ row.strong_sample_count }}</td>
+          <td>{{ row.market_sectors }}</td>
+          <td>{{ row.best_stocks }}</td>
+          <td class="explain-cell">{{ row.explanation|friendly_text }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10">暂无综合推荐结果。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% macro sector_overview(rows) %}
+<article class="panel early-panel">
+  <div class="panel-head">
+    <h3>升温阶段总览</h3>
+    <p>统一用一张表展示全部题材的升温阶段。先看阶段，再看分数和证据：越靠前越值得继续盯，过热项只作风险提醒。</p>
+  </div>
+  <div class="table-wrap">
+    <table class="early-table">
+      <thead>
+        <tr>
+          <th>板块</th>
+          <th>阶段</th>
+          <th>直观判断</th>
+          <th>热度分</th>
+          <th>近端讨论</th>
+          <th>作者增长</th>
+          <th>相关个股</th>
+          <th>扩散</th>
+          <th>过热风险</th>
+          <th>一句话依据</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.sector }}</strong></td>
+          <td><span class="state-tag {{ row.state|lower }}">{{ row.state|state_label }}</span></td>
+          <td>{{ row.state|state_hint }}</td>
+          <td class="mono">{{ "%.2f"|format(row.early_heating_score) }}</td>
+          <td class="mono">{{ row.mentions_current }}条 / {{ row.unique_authors_current }}人</td>
+          <td class="mono">{{ row.author_growth_rate }}x</td>
+          <td class="mono">{{ row.ticker_count }}{% if row.top_tickers %} / {{ row.top_tickers|join(", ") }}{% endif %}</td>
+          <td>{{ "是" if row.has_sector_spread else "否" }}</td>
+          <td>{{ "是" if row.has_overheat else "否" }}{% if row.overheat_penalty %} <span class="mono">({{ "%.1f"|format(row.overheat_penalty) }})</span>{% endif %}</td>
+          <td class="explain-cell">{{ row.explanation|friendly_text }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10">暂无匹配板块。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+{% endmacro %}
+
+<section class="early-grid">
+  {{ sector_overview(payload.all_sectors[:20] or []) }}
+</section>
+{% endblock %}

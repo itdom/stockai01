@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}板块统计{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">SECTOR SNAPSHOT</p>
+    <h2>最新交易日板块统计</h2>
+    <p>基于最新强势样本聚合板块入榜数、平均得分与该板块最高分股票。</p>
+  </div>
+  <div class="hero-meta">
+    <div class="metric-card accent">
+      <span>交易日</span>
+      <strong>{{ metrics.trade_date or "-" }}</strong>
+    </div>
+    <div class="metric-card">
+      <span>板块数量</span>
+      <strong>{{ sector_stats|length }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="panel-grid">
+  <article class="panel">
+    <div class="panel-head">
+      <h3>板块入榜数</h3>
+      <p>柱状图展示各板块入榜股票数。</p>
+    </div>
+    <div
+      class="bar-chart chart-box"
+      data-labels='{{ sector_chart.labels | tojson }}'
+      data-values='{{ sector_chart.series | tojson }}'
+      data-color="#3f88c5"
+      data-formatter="count"
+    ></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <h3>板块表格</h3>
+      <p>每个板块的平均得分和最高分股票。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sector</th>
+            <th>Count</th>
+            <th>Avg Score</th>
+            <th>Best Score</th>
+            <th>Best Stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sector_stats %}
+          <tr>
+            <td>{{ row.sector }}</td>
+            <td class="mono">{{ row.stock_count }}</td>
+            <td class="mono">{{ "%.6f"|format(row.avg_score) }}</td>
+            <td class="mono">{{ "%.6f"|format(row.best_score) }}</td>
+            <td class="mono"><a href="{{ url_for('stock_detail', stock_code=row.best_stock_code) }}">{{ row.best_stock_name }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}

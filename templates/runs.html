@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}运行结果{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">RUN SUMMARY</p>
+    <h2>最近一次 pipeline 运行结果</h2>
+    <p>从 `output/run_summary.json` 读取摘要，便于快速确认系统是否正常运行。</p>
+  </div>
+</section>
+
+<section class="panel-grid">
+  <article class="panel">
+    <div class="panel-head">
+      <h3>摘要信息</h3>
+      <p>当前本地运行状态。</p>
+    </div>
+    <dl class="stats-grid long">
+      <div><dt>trade_date</dt><dd>{{ summary.trade_date }}</dd></div>
+      <div><dt>top_count</dt><dd>{{ summary.top_count }}</dd></div>
+      <div><dt>archived_trade_date</dt><dd>{{ summary.archived_trade_date or "-" }}</dd></div>
+      <div><dt>archived_row_count</dt><dd>{{ summary.archived_row_count or 0 }}</dd></div>
+      <div><dt>db_path</dt><dd class="mono">{{ summary.db_path }}</dd></div>
+      <div><dt>csv_path</dt><dd class="mono">{{ summary.csv_path }}</dd></div>
+      <div><dt>sample_mode</dt><dd>{{ summary.sample_mode }}</dd></div>
+    </dl>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <h3>落库行数</h3>
+      <p>来自 `run_summary.json` 的表级统计。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Table</th>
+            <th>Rows</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for table_name, row_count in summary.tables.items() %}
+          <tr>
+            <td class="mono">{{ table_name }}</td>
+            <td class="mono">{{ row_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}
